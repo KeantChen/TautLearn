@@ -6,6 +6,10 @@
 
 > **Langues / Languages / 语言版本** : [English](README.md) | [中文 (Chinese)](README_CN.md) | [Français (French)](README_FR.md)
 
+<p align="center">
+  <img src="TOC_TautLearn.png" alt="Résumé graphique TautLearn (TOC)" width="780"/>
+</p>
+
 **TautLearn** est un cadre open-source d'apprentissage automatique informé par la physique — propulsé par l'architecture neuronale multi-tours **`HS²-Taut`** — conçu pour prédire les différences d'énergie libre tautomère en phase aqueuse (**$\Delta G_{\text{aq}}$**), les constantes d'équilibre (**$K_{\text{eq}}$**), les populations de Boltzmann, et servir de préconditionneur tautomère pour la prédiction de $\text{p}K_a$ (**pKaLearn**).
 
 $$

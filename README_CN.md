@@ -6,6 +6,10 @@
 
 > **Languages / 语言版本 / Langues** : [English](README.md) | [中文 (Chinese)](README_CN.md) | [Français (French)](README_FR.md)
 
+<p align="center">
+  <img src="TOC_TautLearn.png" alt="TautLearn TOC 摘要图" width="780"/>
+</p>
+
 **TautLearn** 是一个面向水相互变异构平衡预测的物理信息机器学习开源框架（底层多塔神经架构为 **`HS²-Taut`**），用于预测水相相对自由能差（**$\Delta G_{\text{aq}}$**）、平衡常数（**$K_{\text{eq}}$**）与玻尔兹曼优势比例分布，并可作为上游异构体调节模块直接耦合 [**pKaLearn**](https://github.com/MoitessierLab/pKaLearn)。
 
 $$

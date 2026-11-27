@@ -6,6 +6,10 @@
 
 > **Languages / 语言版本 / Langues** : [English](README.md) | [中文 (Chinese)](README_CN.md) | [Français (French)](README_FR.md)
 
+<p align="center">
+  <img src="TOC_TautLearn.png" alt="TautLearn Graphical Abstract (TOC)" width="780"/>
+</p>
+
 **TautLearn** is an open-source, physics-informed machine learning framework—powered by the **`HS²-Taut`** multi-tower $\Delta$-learning neural architecture—for predicting aqueous tautomeric free energy differences (**$\Delta G_{\text{aq}}$**), equilibrium constants (**$K_{\text{eq}}$**), and Boltzmann population distributions, as well as upstream tautomer pre-conditioning for downstream $\text{p}K_a$ prediction (**pKaLearn**).
 
 $$
@@ -203,6 +207,7 @@ TautLearn/
 ├── predict.py                         # Command-line interface
 ├── verify_installation.py             # Self-test diagnostic script
 ├── CASE_STUDIES.md                    # Validation cases walkthrough
+├── TOC_TautLearn.png                  # Graphical abstract / TOC graphic
 ├── README.md                          # English documentation
 ├── README_CN.md                       # Chinese documentation
 └── README_FR.md                       # French documentation
