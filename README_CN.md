@@ -1,66 +1,50 @@
-# Hydra-PaiNN: 物理信息多塔Δ学习与互变异构水相平衡比例预测
+# TautLearn：基于混合半经验 Δ-学习（`HS²-Taut`）与分层筛选的水相互变异构平衡比例预测框架
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/KeantChen/TautomerRatio/blob/main/notebooks/Hydra_PaiNN_Quickstart.ipynb)
-[![GitHub](https://img.shields.io/badge/GitHub-Repository-blue.svg?logo=github)](https://github.com/KeantChen/TautomerRatio)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/MoitessierLab/TautLearn/blob/main/notebooks/TautLearn_Quickstart.ipynb)
+[![GitHub](https://img.shields.io/badge/GitHub-Repository-blue.svg?logo=github)](https://github.com/MoitessierLab/TautLearn)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 > **Languages / 语言版本 / Langues** : [English](README.md) | [中文 (Chinese)](README_CN.md) | [Français (French)](README_FR.md)
 
-Hydra-PaiNN 是一个用于预测水相溶液中分子互变异构自由能差（**ΔG_aq**）、平衡常数（**K_eq**）以及玻尔兹曼优势异构体分布比例的物理信息机器学习预测框架。
+**TautLearn** 是一个面向水相互变异构平衡预测的物理信息机器学习开源框架（底层多塔神经架构为 **`HS²-Taut`**），用于预测水相相对自由能差（**$\Delta G_{\text{aq}}$**）、平衡常数（**$K_{\text{eq}}$**）与玻尔兹曼优势比例分布，并可作为上游异构体调节模块直接耦合 [**pKaLearn**](https://github.com/MoitessierLab/pKaLearn)。
 
 $$
 \Delta G_{\text{aq}} = -RT \ln K_{\text{eq}}, \quad K_{\text{eq}} = \frac{[\text{Tautomer B}]}{[\text{Tautomer A}]}
 $$
 
-框架包含：
-1. **PaiNN 等变神经消息传递**：捕获具备连续方向性的 3D 几何与电子结构特征。
-2. **半经验量子化学物理基线**：耦合 GFN2-xTB（含 ALPB 隐式水溶剂化）与 g-xTB 描述符。
-3. **适用域前置诊断**：基于芳香性守恒与 Raghavachari 等键同构规则的 2D 分流。
+框架包含四大核心组件：
+1. **`HS²-Taut` 多塔 PaiNN 等变架构**：分别针对 GFN2-xTB（Tower A）、g-xTB（Tower B）与双基线混合融合（Tower C）学习相对 DFT 的电子能量残差。
+2. **电荷感知半经验物理基线**：支持中性及带电分子（自动提取净电荷并向 GFN2-xTB/ALPB 传递 `--chrg q`），并可选拼接气相 g-xTB 全局描述符。
+3. **2D 拓扑适用域事前分诊**：基于芳香性守恒与 Raghavachari 连通性层次（CBH）规则实现毫秒级可靠性分层。
+4. **下游 `pKaLearn` 耦合模块**（`pkalearn_coupling/`）：消除启发式互变异构规范化导致的特征崩溃，并恢复微扰/带电药物的盲测 $\text{p}K_a$ 精度。
 
 ---
 
 ## ⚡ Google Colab 一键云端运行（免本地安装）
 
-无需在本地配置环境，点击下方链接即可在浏览器中运行：
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/MoitessierLab/TautLearn/blob/main/notebooks/TautLearn_Quickstart.ipynb)
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/KeantChen/TautomerRatio/blob/main/notebooks/Hydra_PaiNN_Quickstart.ipynb)
-
-* **可视化表单**：输入两个互变异构体 SMILES，自动绘制 2D 分子图并输出玻尔兹曼比例。
-* **结果展示**：展示相对自由能 ΔG、平衡常数 K_eq 与分流评级。
-* **批量预测**：支持上传 CSV 文件进行批量计算。
-* **硬件支持**：运行于 Google Colab CPU/GPU。
+* **互变异构体对预测**：输入两个 SMILES，绘制 2D 结构并计算 $\Delta G_{\text{aq}}$、$K_{\text{eq}}$ 与玻尔兹曼占比。
+* **单分子枚举与水相排序**：传入单个 SMILES 自动枚举并按热力学优势排序（`rank_tautomers`）。
+* **批量 CSV 处理**：支持上传 CSV 进行批量计算。
 
 ---
 
-## 🎯 适用域与子集划分
+## 🎯 适用域分诊与外部基准表现
 
-根据芳香性守恒与 Raghavachari 等键同构规则进行前置划分：
+在零微调的 **TautoBase-539** 全集上，**TautLearn** 取得总 MAE = **2.55 kcal/mol**；在 **DFT-460** 对齐子集上取得 **2.21 kcal/mol**（与多构象高阶 DFT 的 **2.20 kcal/mol** 持平）：
 
-### 1. 舒适区 (Comfort Zone, $|\Delta N_{\text{aro}}| = 0$，占数据集 79.4%)
-芳香原子数守恒的互变异构对：
-* **CBH-Taut Subset**（占 TautoBase-539 的 11.3%，61 对）：
+### 1. 舒适区 (Comfort Zone, $|\Delta N_{\text{aro}}| = 0$，占 TautoBase-539 的 79.4%，428 对 —— MAE = **1.87 kcal/mol**)
+* **CBH-Taut Subset**（占 11.3%，61 对）：
   * **判据**：重原子杂化状态（$H_i$）与共价键连接类型（$B_{ij}$）在异构体间严格守恒。
-  * **结果**：
-    * **TautoBase-539**：MAE = **1.29 kcal/mol**（中位数 1.15 kcal/mol，RMSE = 1.76 kcal/mol）。
-    * **DFT-460**：MAE = **1.38 kcal/mol**（DFT 参考值：MAE = 1.56 kcal/mol）。
-    * **sPhysNet-Taut-100**：MAE = **1.02 kcal/mol**。
-* **Normal Subset**（占 TautoBase-539 的 68.1%，367 对）：
-  * **判据**：芳香性守恒（|ΔN_aro| = 0），伴随常规局域单双键重排。
-  * **结果**：
-    * **TautoBase-539**：MAE = **1.97 kcal/mol**（中位数 1.53 kcal/mol，RMSE = 2.56 kcal/mol，方向准确率 88.3%）。
-    * **DFT-460**：MAE = **1.78 kcal/mol**（DFT 参考值：MAE = 1.82 kcal/mol）。
-    * **sPhysNet-Taut-100**：MAE = **1.82 kcal/mol**。
+  * **结果**：TautoBase-539 MAE = **1.29 kcal/mol**（中位数 1.15，RMSE = 1.76）；DFT-460 MAE = **1.38 kcal/mol**（DFT 参考 1.56）；sPhysNet-Taut-100 MAE = **1.02 kcal/mol**。
+* **Normal Subset**（占 68.1%，367 对）：
+  * **判据**：芳香性守恒（$|\Delta N_{\text{aro}}| = 0$），伴随局域键/杂化重排。
+  * **结果**：TautoBase-539 MAE = **1.97 kcal/mol**（中位数 1.53，RMSE = 2.56，方向准确率 88.3%）；DFT-460 MAE = **1.78 kcal/mol**（DFT 参考 1.82）；sPhysNet-Taut-100 MAE = **1.82 kcal/mol**。
 
-### 2. 风险区 (Risk Zone, $|\Delta N_{\text{aro}}| > 0$，占数据集 20.6%，111 对)
-伴随芳香环生成或破坏的转化（例如：苯酚 $\leftrightarrow$ 2,4-环己二烯酮）。
-* **结果**：
-  * **TautoBase-539**：MAE = **5.14 kcal/mol**（中位数 4.06 kcal/mol，RMSE = 6.73 kcal/mol）。
-  * **DFT-460**：MAE = **4.38 kcal/mol**（DFT 参考值：MAE = 4.07 kcal/mol）。
-* **注**：(Update is coming soon)
-
----
-
-### 📊 3-Tier 分流体系
+### 2. 风险区 (Risk Zone, $|\Delta N_{\text{aro}}| > 0$，占 TautoBase-539 的 20.6%，111 对)
+伴随芳香环生成或破坏的转化（例如苯酚 $\leftrightarrow$ 2,4-环己二烯酮）。
+* **结果**：TautoBase-539 MAE = **5.14 kcal/mol**（中位数 4.06，RMSE = 6.73）；DFT-460 MAE = **4.38 kcal/mol**（DFT 参考 4.07）。*(Update is coming soon)*
 
 | 层级 (Tier) | 子集 / 适用域 | 判据 | 预期 MAE |
 | :---: | :--- | :--- | :---: |
@@ -70,73 +54,78 @@ $$
 
 ---
 
-## 💻 本地安装与环境部署
+## 🔗 与 pKaLearn 的下游联用
 
-### 1. 克隆仓库并安装依赖
+在无先验电离位点索引的盲测模式（blind `pH = 7.4`，`model_4-4.pth`）下将 **TautLearn** 耦合至 [**pKaLearn**](https://github.com/MoitessierLab/pKaLearn)（Genzling et al., *Commun. Chem.* **2026**, 9, 181）：
+
+* **零泄漏 OOD 基准（`test_set_noC`，$N = 2,100$，与训练集 `0.0%` 重合）**：1,962 个非分歧分子保持零副作用（MAE = `1.488`）；138 个中性分歧分子盲测 MAE 从 `1.213` 降至 **`1.127`**（扰动测试从 `1.405` 恢复至 **`1.122`**）且 **`0` 崩溃**，彻底消除 RDKit Canonical 造成的 **29 例（21.0%）** 特征识别崩溃。
+* **大分子带电药物扰动压力测试（`Novartis`，$N = 171$ 可扰动，含 `65.5%` `+1` 阳离子，中位重原子数 `27`）**：E1 + 电荷感知 `TautLearn` 将扰动 MAE 从 `2.989` 恢复至 **`1.893`**（全场最低 RMSE **`3.406`**，大误差异常 $\ge 2$ 从 `96` 降至 `47`），显著优于会破坏带电酰胺的中性 SMIRKS 规则（`MAE = 2.204–2.288`）。
+* **跨异构体一致性（`TautoBase-885`）**：将 $|\Delta \text{p}K_a| \ge 1.0$ 漂移比例从 **`61.8%` 降至 `3.8%`**。
+
+详见 [`pkalearn_coupling/README.md`](pkalearn_coupling/README.md) 与 [`pkalearn_coupling/benchmarks/`](pkalearn_coupling/benchmarks/)。
+
+---
+
+## 💻 本地安装与自检
+
 ```bash
-git clone https://github.com/KeantChen/TautomerRatio.git
-cd TautomerRatio
-
+git clone https://github.com/MoitessierLab/TautLearn.git
+cd TautLearn
 pip install -r requirements.txt
-```
-
-### 2. 运行自动化验证自检
-```bash
 python verify_installation.py
 ```
 
 ---
 
-## 🚀 命令行（CLI）使用指南
+## 🚀 命令行（CLI）与 Python API
 
-### 1. 2D 拓扑分流初筛
-在不运行量子化学计算的前提下，快速判定分子对的适用域与预期误差：
 ```bash
+# 1. 2D 拓扑分流初筛
 python predict.py --smi1 "OC1=CC=CC=N1" --smi2 "O=C1NC=CC=C1" --triage_only
-```
 
-### 2. 标准单点预测 (xTB Tower-A, 开箱即用)
-预测水相自由能差、平衡常数及主导异构体：
-```bash
+# 2. 单对互变异构预测 (xTB Tower-A)
 python predict.py --smi1 "OC1=CC=CC=N1" --smi2 "O=C1NC=CC=C1" --mode xtb_only
-```
 
-### 3. 多塔联合预测 (Towers A, B, and C)
-当本地或 WSL 配置好 g-xTB 时启用：
-```bash
+# 3. 单分子 SMILES 枚举与水相排序
+python predict.py --rank "O=C1CCCC(=O)C1"
+
+# 4. 多塔联合预测 (Towers A, B, and C; 需配置 g-xTB)
 python predict.py --smi1 "OC1=CC=CC=N1" --smi2 "O=C1NC=CC=C1" --mode three_towers
+
+# 5. pKaLearn 上游预处理 / 联用盲测
+python pkalearn_coupling/tautlearn_pkalearn.py --smiles "O=C1CCCC(=O)C1" --precondition_only
 ```
-
-### 4. 批量 CSV 文件预测
-```bash
-python predict.py --input examples/test_cases.csv --output predictions.csv --mode xtb_only
-```
-
----
-
-## 🐍 Python 代码接口调用
 
 ```python
 from tautomer_predictor import TautomerPredictor
 
-# 1. 初始化预测器（加载权重与归一化参数）
 predictor = TautomerPredictor()
+res = predictor.predict("OC1=CC=CC=N1", "O=C1NC=CC=C1", mode="xtb_only")
+predictor.print_report(res)
 
-# 2. 2D 适用域诊断
-triage = predictor.triage_check("OC1=CC=CC=N1", "O=C1NC=CC=C1")
-print(f"Domain: {triage['domain']} ({triage['subset']}) | 预期 MAE: {triage['expected_mae']} kcal/mol")
+ranked = predictor.rank_tautomers("O=C1CCCC(=O)C1")
+print("Dominant:", ranked["dominant_smiles"])
+```
 
-# 3. 预测
-result = predictor.predict(
-    smiles_A="OC1=CC=CC=N1",
-    smiles_B="O=C1NC=CC=C1",
-    mode="xtb_only",       # 或 "three_towers"
-    temperature=298.15,    # 开尔文
-    solvent="water"        # ALPB 溶剂
-)
+---
 
-# 打印预测报告
-predictor.print_report(result)
+## 📁 目录结构
+
+```text
+TautLearn/
+├── data_curation/                 # DMP 数据整理与可重复性流水线
+├── pkalearn_coupling/             # 下游 pKaLearn 联用模块与基准表
+├── notebooks/
+│   └── TautLearn_Quickstart.ipynb # Google Colab 在线运行笔记本
+├── bin/                           # Windows 预编译 xTB 6.7.1 与引擎配置说明
+├── models/
+│   ├── hs2_taut_best.pth          # HS²-Taut 多塔神经网络权重
+│   └── scalers/                   # 特征归一化参数
+├── examples/                      # 跨三层适用域验证示例
+├── tautomer_predictor.py          # TautLearn / HS²-Taut 核心预测引擎
+├── predict.py                     # 命令行推理入口
+├── verify_installation.py         # 6 步安装与电荷/耦合自检脚本
+└── CASE_STUDIES_CN.md             # 典型验证案例与下游救援解析
 ```
 
 ---

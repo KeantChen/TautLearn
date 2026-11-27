@@ -38,7 +38,7 @@ def main():
     py_exec = sys.executable
 
     print("\n" + "#" * 80)
-    print("  TAUTOMER RATIO PREDICTION PIPELINE - DMP REPRODUCIBILITY SUITE")
+    print("  TAUTLEARN (HS²-TAUT) PIPELINE - DMP REPRODUCIBILITY SUITE")
     print("  Author: Cheng Chen | McGill University | Moitessier Research Group")
     print("#" * 80)
 
@@ -64,7 +64,7 @@ def main():
         ("04 - Curate TautoBase 539 & SAMPL2 Benchmarks",
          [py_exec, "04_curate_benchmark_datasets.py"],
          script_dir),
-        ("05 - Train Hydra-ResGNN Model (Demo 2 Epochs)",
+        ("05 - Train HS²-Taut Model (Demo 2 Epochs)",
          [py_exec, "05_train_hydra_resgnn.py", "--epochs", "2"],
          script_dir),
         ("06 - Calibrate SAMPL2 & Evaluate TautoBase Triage",

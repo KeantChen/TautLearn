@@ -1,43 +1,43 @@
-# Hydra-PaiNN: Physics-Informed Multi-Tower Delta-Learning and Applicability Domain Triage for Aqueous Tautomer Ratios
+# TautLearn: A Physics-Informed Framework for Aqueous Tautomer Ratio Prediction via Hybrid Semi-Empirical Δ-Learning (`HS²-Taut`) and Hierarchical Screening
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/KeantChen/TautomerRatio/blob/main/notebooks/Hydra_PaiNN_Quickstart.ipynb)
-[![GitHub](https://img.shields.io/badge/GitHub-Repository-blue.svg?logo=github)](https://github.com/KeantChen/TautomerRatio)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/MoitessierLab/TautLearn/blob/main/notebooks/TautLearn_Quickstart.ipynb)
+[![GitHub](https://img.shields.io/badge/GitHub-Repository-blue.svg?logo=github)](https://github.com/MoitessierLab/TautLearn)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 > **Languages / 语言版本 / Langues** : [English](README.md) | [中文 (Chinese)](README_CN.md) | [Français (French)](README_FR.md)
 
-Hydra-PaiNN is an open-source machine learning pipeline for predicting tautomeric aqueous free energy differences (**ΔG_aq**), equilibrium constants (**K_eq**), and Boltzmann population distributions in aqueous solution.
+**TautLearn** is an open-source, physics-informed machine learning framework—powered by the **`HS²-Taut`** multi-tower $\Delta$-learning neural architecture—for predicting aqueous tautomeric free energy differences (**$\Delta G_{\text{aq}}$**), equilibrium constants (**$K_{\text{eq}}$**), and Boltzmann population distributions, as well as upstream tautomer pre-conditioning for downstream $\text{p}K_a$ prediction (**pKaLearn**).
 
 $$
 \Delta G_{\text{aq}} = -RT \ln K_{\text{eq}}, \quad K_{\text{eq}} = \frac{[\text{Tautomer B}]}{[\text{Tautomer A}]}
 $$
 
 The framework integrates:
-1. **PaiNN Equivariant Neural Message Passing**: Captures directional 3D geometric interactions.
-2. **Semi-Empirical Quantum Chemistry**: Couples GFN2-xTB (ALPB implicit water) with optional g-xTB descriptors.
-3. **Applicability Domain Triage**: A 2D SMILES graph diagnostic based on aromaticity conservation and Raghavachari Connectivity-Based Hierarchy (CBH) rules.
+1. **`HS²-Taut` Multi-Tower PaiNN Architecture**: Equivariant 3D message passing learning electronic energy residuals relative to DFT across GFN2-xTB (Tower A), g-xTB (Tower B), and mixed fusion (Tower C).
+2. **Charge-Aware Semi-Empirical Baselines**: Couples GFN2-xTB/ALPB implicit water geometries and thermal free energies (`--chrg q` supported natively) with optional gas-phase g-xTB descriptors.
+3. **Hierarchical 2D Topological Triage**: Upfront SMILES graph classification based on aromaticity conservation and Raghavachari Connectivity-Based Hierarchy (CBH) rules.
+4. **Downstream `pKaLearn` Coupling**: Charge-safe tautomer enumeration and aqueous ranking module (`pkalearn_coupling/`) eliminating heuristic canonicalization crashes and restoring $\text{p}K_a$ accuracy on perturbed molecules and charged drugs.
 
 ---
 
 ## ⚡ Quickstart on Google Colab (Zero-Setup in Browser)
 
-Run Hydra-PaiNN directly in Google Colab without local installation:
+Run **TautLearn** directly in Google Colab without local installation:
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/KeantChen/TautomerRatio/blob/main/notebooks/Hydra_PaiNN_Quickstart.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/MoitessierLab/TautLearn/blob/main/notebooks/TautLearn_Quickstart.ipynb)
 
 * **Interactive Form**: Input two SMILES to view 2D structures and predicted Boltzmann population percentages.
-* **Summary Cards**: Inspect ΔG, K_eq, and domain diagnostics.
+* **Single-SMILES Ranking**: Enumerate and rank aqueous tautomers from one SMILES string (`rank_tautomers`).
+* **Summary Cards**: Inspect $\Delta G_{\text{aq}}$, $K_{\text{eq}}$, and 3-tier domain diagnostics.
 * **Batch CSV Processing**: Upload a CSV file and download predicted values.
-* **Hardware**: Runs on Google Colab CPU/GPU.
 
 ---
 
-## 🎯 Applicability Domains & Subsets
+## 🎯 Applicability Domains & Benchmarks
 
-Tautomer pairs are partitioned upfront based on aromaticity conservation and Raghavachari Connectivity-Based Hierarchy (CBH) rules:
+Tautomer pairs are partitioned upfront based on aromaticity conservation and Raghavachari Connectivity-Based Hierarchy (CBH) rules. Across all **539** experimental pairs in **TautoBase** (Overall MAE = **2.55 kcal/mol**) and **460** DFT-aligned pairs (**DFT-460**: **2.21** vs. multi-conformation DFT reference **2.20 kcal/mol**):
 
-### 1. Comfort Zone ($|\Delta N_{\text{aro}}| = 0$, 79.4% of Dataset)
-Tautomer pairs with conserved aromatic atom counts:
+### 1. Comfort Zone ($|\Delta N_{\text{aro}}| = 0$, 79.4% of TautoBase-539, 428 pairs — MAE = **1.87 kcal/mol**)
 * **CBH-Taut Subset** (11.3% of TautoBase-539, 61 pairs):
   * **Criteria**: Heavy-atom hybridization states ($H_i$) and covalent bond topologies ($B_{ij}$) are invariant across tautomers under Raghavachari homodesmotic rules.
   * **Results**:
@@ -45,20 +45,18 @@ Tautomer pairs with conserved aromatic atom counts:
     * **DFT-460**: MAE = **1.38 kcal/mol** (DFT reference: MAE = 1.56 kcal/mol).
     * **sPhysNet-Taut-100**: MAE = **1.02 kcal/mol**.
 * **Normal Subset** (68.1% of TautoBase-539, 367 pairs):
-  * **Criteria**: Aromaticity is conserved (|ΔN_aro| = 0), with localized bond and hybridization rearrangements.
+  * **Criteria**: Aromaticity is conserved ($|\Delta N_{\text{aro}}| = 0$), with localized bond and hybridization rearrangements.
   * **Results**:
     * **TautoBase-539**: MAE = **1.97 kcal/mol** (median = 1.53 kcal/mol, RMSE = 2.56 kcal/mol, Direction Acc = 88.3%).
     * **DFT-460**: MAE = **1.78 kcal/mol** (DFT reference: MAE = 1.82 kcal/mol).
     * **sPhysNet-Taut-100**: MAE = **1.82 kcal/mol**.
 
-### 2. Risk Zone ($|\Delta N_{\text{aro}}| > 0$, 20.6% of Dataset, 111 pairs)
+### 2. Risk Zone ($|\Delta N_{\text{aro}}| > 0$, 20.6% of TautoBase-539, 111 pairs)
 Transformations accompanied by the creation or destruction of aromatic rings (e.g., phenol $\leftrightarrow$ 2,4-cyclohexadienone).
 * **Results**:
   * **TautoBase-539**: MAE = **5.14 kcal/mol** (median = 4.06 kcal/mol, RMSE = 6.73 kcal/mol).
   * **DFT-460**: MAE = **4.38 kcal/mol** (DFT reference: MAE = 4.07 kcal/mol).
-* **Note**: (Update is coming soon)
-
----
+* **Note**: *(Update is coming soon)*
 
 ### 📊 3-Tier Confidence Hierarchy
 
@@ -70,18 +68,30 @@ Transformations accompanied by the creation or destruction of aromatic rings (e.
 
 ---
 
+## 🔗 Downstream Coupling with pKaLearn
+
+2D graph-attention $\text{p}K_a$ predictors such as [**pKaLearn**](https://github.com/MoitessierLab/pKaLearn) (Genzling et al., *Commun. Chem.* **2026**, 9, 181) suffer large prediction swings or feature crashes when molecules are drawn as minor or un-ionizable tautomers. Coupling **TautLearn** upstream under blind (`pH = 7.4`, `model_4-4.pth`) inference provides:
+
+* **Zero-Leakage OOD Benchmark (`test_set_noC`, $N = 2,100$, `0.0%` overlap with `train_set_noC.csv`)**: Leaves all `1,962` non-discordant molecules untouched, lowers MAE on `138` neutral discordant tautomers from `1.213` to **`1.127`** (perturbed `1.405 → 1.122`) with **`0` crashes** (eliminating `29` RDKit Canonicalization crashes / `21.0%` failures).
+* **Charged-Drug Perturbation Stress Test (`Novartis`, $N = 171$ perturbable, `65.5%` `+1` cations, median `27` heavy atoms)**: Charge-safe RDKit enumeration (`E1`) + charge-aware `TautLearn` (`--chrg q`) restores perturbed MAE from `2.989` to **`1.893`** (lowest RMSE **`3.406`**, outliers $\ge 2$ cut `96 → 47`), outperforming neutral-only SMIRKS rules (`MAE = 2.204–2.288`).
+* **Cross-Tautomer Consistency (`TautoBase`, $N = 885$ pairs)**: Reduces large cross-tautomer $\text{p}K_a$ discrepancies ($|\Delta \text{p}K_a| \ge 1.0$) from **`61.8%` to `3.8%`**.
+
+See [`pkalearn_coupling/README.md`](pkalearn_coupling/README.md) and [`pkalearn_coupling/benchmarks/`](pkalearn_coupling/benchmarks/) for scripts and full tables.
+
+---
+
 ## 💻 Local Installation & Setup
 
 ### 1. Clone & Set Up Python Environment
 ```bash
-git clone https://github.com/KeantChen/TautomerRatio.git
-cd TautomerRatio
+git clone https://github.com/MoitessierLab/TautLearn.git
+cd TautLearn
 
 pip install -r requirements.txt
 ```
 
 ### 2. Verify Installation
-Run the self-test script:
+Run the 6-step self-test suite (including formal-charge `--chrg +1` and `pkalearn_coupling` checks):
 ```bash
 python verify_installation.py
 ```
@@ -91,27 +101,36 @@ python verify_installation.py
 ## 🚀 Command-Line Usage
 
 ### 1. 2D Topological Triage
-Examine domain applicability and expected uncertainty without running quantum chemistry:
 ```bash
 python predict.py --smi1 "OC1=CC=CC=N1" --smi2 "O=C1NC=CC=C1" --triage_only
 ```
 
-### 2. Standard Prediction (xTB Tower-A, Standalone)
-Predict aqueous free energy difference, equilibrium constant, and dominant tautomer:
+### 2. Standard Pair Prediction (xTB Tower-A, Standalone)
 ```bash
 python predict.py --smi1 "OC1=CC=CC=N1" --smi2 "O=C1NC=CC=C1" --mode xtb_only
 ```
 
-### 3. Multi-Tower Prediction (Towers A, B, and C)
+### 3. Single-SMILES Tautomer Enumeration & Ranking
+```bash
+python predict.py --rank "O=C1CCCC(=O)C1"
+```
+
+### 4. Multi-Tower Prediction (Towers A, B, and C)
 When g-xTB is configured (see [bin/README_ENGINES.md](bin/README_ENGINES.md)):
 ```bash
 python predict.py --smi1 "OC1=CC=CC=N1" --smi2 "O=C1NC=CC=C1" --mode three_towers
 ```
 
-### 4. Batch Prediction from CSV
-Evaluate a dataset of tautomer pairs:
+### 5. Batch Prediction from CSV
 ```bash
 python predict.py --input examples/test_cases.csv --output predictions.csv --mode xtb_only
+```
+
+### 6. Downstream `pKaLearn` Pre-Conditioning / Coupled Prediction
+```bash
+python pkalearn_coupling/tautlearn_pkalearn.py --smiles "O=C1CCCC(=O)C1" --precondition_only
+# With local MoitessierLab/pKaLearn clone:
+python pkalearn_coupling/tautlearn_pkalearn.py --smiles "O=C1CCCC(=O)C1" --pkalearn_dir /path/to/pKaLearn --pH 7.4
 ```
 
 ---
@@ -121,14 +140,14 @@ python predict.py --input examples/test_cases.csv --output predictions.csv --mod
 ```python
 from tautomer_predictor import TautomerPredictor
 
-# 1. Initialize predictor (loads weights and scalers)
+# 1. Initialize predictor (loads HS²-Taut weights and scalers)
 predictor = TautomerPredictor()
 
 # 2. 2D Triage
 triage = predictor.triage_check("OC1=CC=CC=N1", "O=C1NC=CC=C1")
 print(f"Domain: {triage['domain']} ({triage['subset']}) | Expected MAE: {triage['expected_mae']} kcal/mol")
 
-# 3. Full Prediction
+# 3. Pairwise Prediction (automatically forwards formal charge --chrg q)
 result = predictor.predict(
     smiles_A="OC1=CC=CC=N1",
     smiles_B="O=C1NC=CC=C1",
@@ -136,9 +155,11 @@ result = predictor.predict(
     temperature=298.15,    # Kelvin
     solvent="water"        # ALPB solvent
 )
-
-# Print report
 predictor.print_report(result)
+
+# 4. Single-SMILES Enumeration & Boltzmann Ranking
+ranked = predictor.rank_tautomers("O=C1CCCC(=O)C1")
+print("Dominant aqueous tautomer:", ranked["dominant_smiles"])
 ```
 
 ---
@@ -146,56 +167,61 @@ predictor.print_report(result)
 ## 📁 Directory Structure
 
 ```text
-TautomerRatio/
-├── data_curation/                   # Data Management Plan (DMP) curation & reproduction
-│   ├── raw_data/                    # Authentic benchmark & sample raw datasets
-│   ├── benchmarks/                  # Curated TautoBase (539) & SAMPL2 (28)
-│   ├── scalers/                     # Fitted standard score feature scalers
-│   ├── 00_extract_raw_frag20_taut.py# Stage 00: Raw .pl partition extraction
-│   ├── 01_curate_frag20_funnel.py   # Stage 01: Table S1 downsampling funnel
-│   ├── 02_run_conformer_and_xtb.py  # Stage 02: 3D conformer & GFN2-xTB featurization
-│   ├── 02b_run_gxtb_and_merge.py    # Stage 02b: g-xTB descriptor integration
+TautLearn/
+├── data_curation/                     # Data Management Plan (DMP) curation & reproduction
+│   ├── raw_data/                      # Authentic benchmark & sample raw datasets
+│   ├── benchmarks/                    # Curated TautoBase (539) & SAMPL2 (28)
+│   ├── scalers/                       # Fitted standard score feature scalers
+│   ├── 00_extract_raw_frag20_taut.py  # Stage 00: Raw .pl partition extraction
+│   ├── 01_curate_frag20_funnel.py     # Stage 01: Table S1 downsampling funnel
+│   ├── 02_run_conformer_and_xtb.py    # Stage 02: 3D conformer & GFN2-xTB featurization
+│   ├── 02b_run_gxtb_and_merge.py      # Stage 02b: g-xTB descriptor integration
 │   ├── 03_build_scaffold_pt_dataset.py# Stage 03: Scaffold split & PyG serialization
-│   ├── 03b_fit_scalers.py           # Stage 03b: Empirical feature scalers
+│   ├── 03b_fit_scalers.py             # Stage 03b: Empirical feature scalers
 │   ├── 04_curate_benchmark_datasets.py# Stage 04: TautoBase & SAMPL2 curation
-│   ├── 05_train_hydra_resgnn.py     # Stage 05: Model training pipeline
-│   ├── 06_calibrate_and_evaluate.py # Stage 06: SAMPL2 calibration & TautoBase triage
-│   ├── 07_master_reproduce.py       # Stage 07: One-command master reproduction runner
-│   └── protocol.txt                 # Detailed execution protocol
+│   ├── 05_train_hydra_resgnn.py       # Stage 05: Model training pipeline
+│   ├── 06_calibrate_and_evaluate.py   # Stage 06: SAMPL2 calibration & TautoBase triage
+│   ├── 07_master_reproduce.py         # Stage 07: One-command master reproduction runner
+│   └── protocol.txt                   # Detailed execution protocol
+├── pkalearn_coupling/                 # Downstream pKaLearn coupling module & benchmarks
+│   ├── benchmarks/                    # Verified blind_2x2_summary & factorial CSVs
+│   ├── tautlearn_pkalearn.py          # Charge-safe E1 + TautLearn + pKaLearn wrapper
+│   └── README.md                      # Coupling usage & benchmark documentation
 ├── notebooks/
-│   └── Hydra_PaiNN_Quickstart.ipynb # Google Colab notebook
+│   └── TautLearn_Quickstart.ipynb     # Google Colab notebook
 ├── bin/
-│   ├── xtb.exe                      # Pre-compiled xTB 6.7.1 (Windows)
-│   ├── libiomp5md.dll               # Intel OpenMP runtime
-│   └── README_ENGINES.md            # Instructions for Linux & WSL setup
+│   ├── xtb.exe                        # Pre-compiled xTB 6.7.1 (Windows)
+│   ├── libiomp5md.dll                 # Intel OpenMP runtime
+│   └── README_ENGINES.md              # Instructions for Linux & WSL setup
 ├── models/
-│   ├── hydra_painn_best.pth         # Trained PyTorch model weights
-│   └── scalers/                     # Feature normalization scalers
+│   ├── hs2_taut_best.pth              # Trained HS²-Taut PyTorch model weights
+│   └── scalers/                       # Feature normalization scalers
 ├── examples/
-│   ├── test_cases.csv               # Curated validation pairs across 3 tiers
-│   └── test_predictions.csv         # Reference execution output
-├── tautomer_predictor.py            # Prediction engine
-├── predict.py                       # Command-line interface
-├── verify_installation.py           # Self-test diagnostic script
-├── CASE_STUDIES.md                  # Validation cases walkthrough
-├── README.md                        # English documentation
-├── README_CN.md                     # Chinese documentation
-└── README_FR.md                     # French documentation
+│   ├── test_cases.csv                 # Curated validation pairs across 3 tiers
+│   └── test_predictions.csv           # Reference execution output
+├── tautomer_predictor.py              # Core TautLearn / HS²-Taut prediction engine
+├── predict.py                         # Command-line interface
+├── verify_installation.py             # Self-test diagnostic script
+├── CASE_STUDIES.md                    # Validation cases walkthrough
+├── README.md                          # English documentation
+├── README_CN.md                       # Chinese documentation
+└── README_FR.md                       # French documentation
 ```
 
 ---
 
-## 🏛️ Data Management Plan (DMP) & Complementary Ecosystem
+## 🏛️ Data Management Plan (DMP) & References
 
 This open-source repository operates in tandem with the institutional **Data Management Plan (DMP)** of the Moitessier Research Group at McGill University:
 
-* **GitHub Repository (This Tool)**: Focuses on tool usability, production deployment, and user accessibility. It packages pre-trained model weights (`hydra_painn_best.pth`), pre-compiled xTB engines (`bin/xtb.exe`), Google Colab notebooks, and the `data_curation/` verification suite with authentic 1,000-sample benchmarks.
-* **Institutional DMP Archive**: Preserves the complete scientific data provenance trail complying with Canadian funding mandates (Tri-Agency / FRQNT) and journal standards, hosting the authentic raw datasets (Frag20-Taut, TautoBase, and SAMPL2) and upstream curation pipeline.
+* **GitHub Repository (`TautLearn`)**: Packages pre-trained `HS²-Taut` weights (`models/hs2_taut_best.pth`), pre-compiled xTB binaries (`bin/xtb.exe`), `pkalearn_coupling/`, Google Colab notebooks, and the `data_curation/` verification suite.
+* **Institutional DMP Archive**: Preserves complete scientific data provenance (Frag20-Taut, TautoBase, and SAMPL2) complying with Canadian funding mandates (Tri-Agency / FRQNT).
 
-Researchers can also trace full raw datasets directly to their original publications:
-1. **Frag20-Taut**: *"Fast and Accurate Prediction of Tautomer Ratios in Aqueous Solution via a Siamese Neural Network"*, *J. Chem. Theory Comput.* 2025, 21 (6), 3132–3142 ([ACS JCTC](https://pubs.acs.org/jctcce/article/21/6/3132/3775827/Fast-and-Accurate-Prediction-of-Tautomer-Ratios-in)).
-2. **TautoBase**: Wahl, J.; Sander, T. *J. Chem. Inf. Model.* 2020, 60 (9), 4172–4189 ([DOI: 10.1021/acs.jcim.0c00713](https://doi.org/10.1021/acs.jcim.0c00713)).
-3. **SAMPL2**: Geballe, M. T.; Guthrie, J. P. *J. Comput. Aided Mol. Des.* 2010, 24 (4), 259–279 ([DOI: 10.1007/s10822-010-9350-8](https://link.springer.com/article/10.1007/s10822-010-9350-8)).
+Key primary data & downstream software references:
+1. **Frag20-Taut**: *"Fast and Accurate Prediction of Tautomer Ratios in Aqueous Solution via a Siamese Neural Network"*, *J. Chem. Theory Comput.* **2025**, 21 (6), 3132–3142 ([ACS JCTC](https://pubs.acs.org/jctcce/article/21/6/3132/3775827/Fast-and-Accurate-Prediction-of-Tautomer-Ratios-in)).
+2. **TautoBase**: Wahl, J.; Sander, T. *J. Chem. Inf. Model.* **2020**, 60 (9), 4172–4189 ([DOI: 10.1021/acs.jcim.0c00713](https://doi.org/10.1021/acs.jcim.0c00713)).
+3. **SAMPL2**: Geballe, M. T.; Guthrie, J. P. *J. Comput. Aided Mol. Des.* **2010**, 24 (4), 259–279 ([DOI: 10.1007/s10822-010-9350-8](https://link.springer.com/article/10.1007/s10822-010-9350-8)).
+4. **pKaLearn**: Genzling, J.; Luo, Z.; Weiser, B.; Moitessier, N. *"Development of a pKa predictor (pKaLearn) by leveraging teaching experience to improve machine learning"*, *Communications Chemistry* **2026**, 9, 181 ([MoitessierLab/pKaLearn](https://github.com/MoitessierLab/pKaLearn)).
 
 ---
 

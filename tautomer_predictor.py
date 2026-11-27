@@ -4,19 +4,20 @@ Filename: tautomer_predictor.py
 Author: Cheng Chen
 Date file created: 2025-11-15
 Most recent author to change the file: Cheng Chen
-Date last modified: 2026-10-28
-Description: Core inference engine for aqueous tautomeric free energy difference
-             (Delta G_aq), equilibrium constants, and Boltzmann ratios using
-             Hydra-PaiNN and GFN2-xTB with 3-Tier applicability domain triage.
+Date last modified: 2026-11-30
+Description: Core inference engine for TautLearn (powered by the HS²-Taut
+             multi-tower Δ-learning architecture): aqueous tautomeric free
+             energy differences (Delta G_aq), equilibrium constants, Boltzmann
+             ratios, charge-aware GFN2-xTB/g-xTB baselines, and 3-Tier CBH triage.
 ================================================================================
-Hydra-PaiNN: Physics-Informed Multi-Tower Delta-Learning and 3-Tier Domain Triage
+TautLearn (HS²-Taut): Physics-Informed Δ-Learning & Hierarchical Screening
 ================================================================================
 A unified pipeline for predicting tautomeric free energy differences (ΔG_aq),
 equilibrium constants (K_eq), Boltzmann population ratios, and applicability domain.
 
 Supports:
   1. Fast 2D Topological Triage (<1 ms, zero quantum calculation)
-  2. Mode "xtb_only": Standalone xTB GFN2 (ALPB water) + Tower-A ML Delta Correction
+  2. Mode "xtb_only": Standalone xTB GFN2 (ALPB water, charge-aware --chrg q) + Tower-A ML Delta Correction
   3. Mode "three_towers": Full multi-tower evaluation (Tower-A xTB, Tower-B g-xTB, Tower-C Mixed Fusion)
 """
 
@@ -44,6 +45,7 @@ except ImportError:
 
 from rdkit import Chem
 from rdkit.Chem import AllChem, rdMolDescriptors
+from rdkit.Chem.MolStandardize import rdMolStandardize
 
 os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 
@@ -76,8 +78,16 @@ K_G = 0.576  # Tower B (g-xTB)
 K_M = 0.577  # Tower C (Mixed Fusion)
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_MODEL_PATH = os.path.join(CURRENT_DIR, "models", "hydra_painn_best.pth")
+_HS2_MODEL_PATH = os.path.join(CURRENT_DIR, "models", "hs2_taut_best.pth")
+_LEGACY_MODEL_PATH = os.path.join(CURRENT_DIR, "models", "hydra_painn_best.pth")
+DEFAULT_MODEL_PATH = _HS2_MODEL_PATH if os.path.exists(_HS2_MODEL_PATH) else _LEGACY_MODEL_PATH
 DEFAULT_SCALER_DIR = os.path.join(CURRENT_DIR, "models", "scalers")
+_KETENE_DIOL_SMARTS = Chem.MolFromSmarts("[#6]=[CX3]([OX2H1])[OX2H1]")
+
+
+def strip_atom_map_smiles(smiles: str) -> str:
+    """Remove SMILES atom-map annotations such as [OH:19] -> [OH]."""
+    return re.sub(r":\d+(?=\])", "", str(smiles).strip())
 
 
 def resolve_xtb_bin(custom_path=None):
@@ -110,7 +120,7 @@ def resolve_xtb_bin(custom_path=None):
 
 
 # ==============================================================================
-# 1. Neural Network Architecture (Hydra-PaiNN)
+# 1. Neural Network Architecture (HS²-Taut Multi-Tower PaiNN)
 # ==============================================================================
 def pure_pytorch_radius_graph(pos, r, batch):
     dist_mat = torch.cdist(pos, pos)
@@ -182,7 +192,7 @@ class PaiNNUpdate(_BaseModule):
         return s + s_out, v + v_out
 
 
-class HydraPaiNN(_BaseModule):
+class HS2TautNet(_BaseModule):
     def __init__(self, hidden_channels=256, num_layers=3, num_rbf=50, cutoff=5.0,
                  num_xtb_feats=11, num_gxtb_feats=7, num_phys_features=3):
         super().__init__()
@@ -250,6 +260,9 @@ class HydraPaiNN(_BaseModule):
         return pred_xtb.squeeze(), pred_gxtb.squeeze(), pred_mixed.squeeze()
 
 
+HydraPaiNN = HS2TautNet  # Backwards-compatible alias for legacy checkpoints/imports
+
+
 # ==============================================================================
 # 2. Main Prediction Engine
 # ==============================================================================
@@ -276,16 +289,16 @@ class TautomerPredictor:
         self.scaler_gxtb = torch.load(os.path.join(scaler_dir, "scaler_global_gxtb.pt"), map_location='cpu', weights_only=False)
 
         # Initialize neural network
-        self.model = HydraPaiNN(
+        self.model = HS2TautNet(
             hidden_channels=256, num_layers=3, num_rbf=50, cutoff=5.0,
             num_xtb_feats=len(XTB_COLS), num_gxtb_feats=len(GXTB_COLS), num_phys_features=3
         ).to(self.device)
 
         if os.path.exists(model_path):
-            state_dict = torch.load(model_path, map_location=self.device)
+            state_dict = torch.load(model_path, map_location=self.device, weights_only=False)
             self.model.load_state_dict(state_dict)
             self.model.eval()
-            print(f"[TautomerPredictor] Model weights loaded successfully on {self.device}")
+            print(f"[TautLearn / HS²-Taut] Model weights loaded successfully on {self.device}")
         else:
             raise FileNotFoundError(f"Model checkpoint not found: {model_path}")
 
@@ -309,7 +322,8 @@ class TautomerPredictor:
     @staticmethod
     def generate_3d_coords(smiles, seed=42):
         """Generate 3D conformer using RDKit ETKDGv3 with MMFF pre-optimization."""
-        mol = Chem.MolFromSmiles(smiles)
+        smiles_clean = strip_atom_map_smiles(smiles)
+        mol = Chem.MolFromSmiles(smiles_clean)
         if mol is None:
             raise ValueError(f"Invalid SMILES string: {smiles}")
         mol = Chem.AddHs(mol)
@@ -331,9 +345,9 @@ class TautomerPredictor:
         pos = conf.GetPositions()
         return mol, symbols, np.array(z, dtype=int), np.array(pos, dtype=float)
 
-    def calculate_xtb_properties(self, symbols, coords, solvent="water", optimize=False, hessian=False):
+    def calculate_xtb_properties(self, symbols, coords, solvent="water", optimize=False, hessian=False, charge=0):
         """
-        Execute xTB GFN2 calculation (gas/ALPB water) and extract electronic & solvation descriptors.
+        Execute xTB GFN2 calculation (gas/ALPB water, charge-aware --chrg q) and extract descriptors.
         """
         xtb_exec = self.xtb_bin
         if not os.path.exists(xtb_exec) and not shutil.which(xtb_exec):
@@ -343,6 +357,9 @@ class TautomerPredictor:
                 f"place it in 'bin/', or specify via --xtb_bin / XTB_BIN. "
                 f"See bin/README_ENGINES.md for platform instructions."
             )
+
+        q_int = int(charge)
+        chrg_flags = ["--chrg", str(q_int)] if q_int != 0 else []
 
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
             xyz = os.path.join(td, 'mol.xyz')
@@ -355,14 +372,14 @@ class TautomerPredictor:
 
             # 1. Geometry Optimization if requested
             if optimize:
-                cmd_opt = [xtb_exec, current_xyz, "--opt", "--gfn", "2", "--alpb", solvent]
+                cmd_opt = [xtb_exec, current_xyz, "--opt", "--gfn", "2", "--alpb", solvent] + chrg_flags
                 res_opt = subprocess.run(cmd_opt, cwd=td, capture_output=True, text=True, encoding='utf-8', errors='ignore')
                 opt_xyz = os.path.join(td, "xtbopt.xyz")
                 if os.path.exists(opt_xyz):
                     current_xyz = "xtbopt.xyz"
 
             # 2. Single Point or Hessian Frequency Analysis
-            cmd_main = [xtb_exec, current_xyz, "--gfn", "2", "--alpb", solvent]
+            cmd_main = [xtb_exec, current_xyz, "--gfn", "2", "--alpb", solvent] + chrg_flags
             if hessian:
                 cmd_main.extend(["--hess", "--norestart"])
 
@@ -445,9 +462,9 @@ class TautomerPredictor:
             data['method'] = f"xTB 6.7.1 GFN2-xTB ({solvent})"
             return data
 
-    def calculate_gxtb_properties(self, symbols, coords):
+    def calculate_gxtb_properties(self, symbols, coords, charge=0):
         """
-        Execute g-xTB calculation (gas-phase single point) and extract electronic descriptors.
+        Execute g-xTB calculation (gas-phase single point, charge-aware .CHRG) and extract electronic descriptors.
         """
         if not self.gxtb_cmd:
             raise RuntimeError("g-xTB command is not configured or not found. Please provide --gxtb_cmd or set GXTB_BIN.")
@@ -458,6 +475,10 @@ class TautomerPredictor:
                 f.write(f"{len(symbols)}\n\n")
                 for s, (x, y, z) in zip(symbols, coords):
                     f.write(f"{s:<2} {x:12.6f} {y:12.6f} {z:12.6f}\n")
+
+            if int(charge) != 0:
+                with open(os.path.join(td, ".CHRG"), "w", encoding="utf-8") as cf:
+                    cf.write(f"{int(charge)}\n")
 
             if self.gxtb_cmd.startswith("wsl "):
                 wsl_bin = self.gxtb_cmd[4:].strip()
@@ -645,13 +666,15 @@ class TautomerPredictor:
         # 1. 2D Topological Triage
         triage_info = self.triage_check(smiles_A, smiles_B)
 
-        # 2. 3D Embedding
+        # 2. 3D Embedding & Formal Charge Detection
         mol_A, sym_A, z_A, coords_A = self.generate_3d_coords(smiles_A)
         mol_B, sym_B, z_B, coords_B = self.generate_3d_coords(smiles_B)
+        q_A = int(Chem.GetFormalCharge(mol_A))
+        q_B = int(Chem.GetFormalCharge(mol_B))
 
         do_opt = True
-        res_xtb_A = self.calculate_xtb_properties(sym_A, coords_A, solvent=solvent, optimize=do_opt, hessian=do_opt)
-        res_xtb_B = self.calculate_xtb_properties(sym_B, coords_B, solvent=solvent, optimize=do_opt, hessian=do_opt)
+        res_xtb_A = self.calculate_xtb_properties(sym_A, coords_A, solvent=solvent, optimize=do_opt, hessian=do_opt, charge=q_A)
+        res_xtb_B = self.calculate_xtb_properties(sym_B, coords_B, solvent=solvent, optimize=do_opt, hessian=do_opt, charge=q_B)
 
         has_gxtb = False
         res_gxtb_A = None
@@ -660,8 +683,8 @@ class TautomerPredictor:
         if mode == "three_towers":
             if not self.gxtb_cmd:
                 raise RuntimeError("Mode 'three_towers' requested, but g-xTB binary is not configured. Please specify --gxtb_cmd or set GXTB_BIN.")
-            res_gxtb_A = self.calculate_gxtb_properties(sym_A, res_xtb_A['final_coords'])
-            res_gxtb_B = self.calculate_gxtb_properties(sym_B, res_xtb_B['final_coords'])
+            res_gxtb_A = self.calculate_gxtb_properties(sym_A, res_xtb_A['final_coords'], charge=q_A)
+            res_gxtb_B = self.calculate_gxtb_properties(sym_B, res_xtb_B['final_coords'], charge=q_B)
             has_gxtb = True
 
         def prepare_tensors(z, pos, xtb_info, gxtb_info):
@@ -752,7 +775,15 @@ class TautomerPredictor:
             recommended_tower = "Tower A (xTB-only)"
 
         return {
-            'inputs': {'SMILES_A': smiles_A, 'SMILES_B': smiles_B, 'temperature_K': temperature, 'solvent': solvent, 'mode': mode},
+            'inputs': {
+                'SMILES_A': smiles_A,
+                'SMILES_B': smiles_B,
+                'formal_charge_A': q_A,
+                'formal_charge_B': q_B,
+                'temperature_K': temperature,
+                'solvent': solvent,
+                'mode': mode,
+            },
             'engine_info': {'xtb_backend': res_xtb_A['method'], 'gxtb_available': has_gxtb},
             'triage': triage_info,
             'tower_results': {
@@ -764,6 +795,104 @@ class TautomerPredictor:
             'recommended_prediction': recommended_prediction
         }
 
+    def rank_tautomers(self, smiles_or_candidates, max_tautomers=50, mode="xtb_only",
+                       temperature=298.15, solvent="water"):
+        """
+        Enumerate (if a single SMILES string is passed) and rank tautomer candidates in water
+        using N-1 anchor-referenced star free-energy comparisons and Boltzmann weighting.
+        """
+        if isinstance(smiles_or_candidates, str):
+            mol_orig = Chem.MolFromSmiles(strip_atom_map_smiles(smiles_or_candidates))
+            if mol_orig is None:
+                raise ValueError(f"Invalid SMILES string: {smiles_or_candidates}")
+            san_orig = Chem.MolToSmiles(mol_orig, isomericSmiles=True)
+            enumerator = rdMolStandardize.TautomerEnumerator()
+            enumerator.SetMaxTautomers(int(max_tautomers))
+            try:
+                taut_mols = enumerator.Enumerate(mol_orig)
+            except Exception:
+                taut_mols = [mol_orig]
+
+            n_orig_kd = len(mol_orig.GetSubstructMatches(_KETENE_DIOL_SMARTS)) if _KETENE_DIOL_SMARTS is not None else 0
+            seen = {san_orig}
+            candidate_smiles = [san_orig]
+            for tm in taut_mols:
+                if _KETENE_DIOL_SMARTS is not None and len(tm.GetSubstructMatches(_KETENE_DIOL_SMARTS)) > n_orig_kd:
+                    continue
+                try:
+                    t_smi = Chem.MolToSmiles(tm, isomericSmiles=True)
+                    if t_smi not in seen:
+                        seen.add(t_smi)
+                        candidate_smiles.append(t_smi)
+                except Exception:
+                    continue
+        else:
+            candidate_smiles = list(smiles_or_candidates)
+
+        num_cands = len(candidate_smiles)
+        if num_cands == 0:
+            raise ValueError("candidate_smiles list cannot be empty.")
+
+        if num_cands == 1:
+            return {
+                'dominant_smiles': candidate_smiles[0],
+                'ranked_candidates': [{
+                    'rank': 1,
+                    'smiles': candidate_smiles[0],
+                    'relative_G_kcal': 0.0,
+                    'boltzmann_weight': 1.0,
+                    'population_pct': 100.0,
+                    'triage_tier': 'Tier 0 (No Tautomerism)',
+                    'triage_status': 'COMFORT_ZONE',
+                }],
+                'is_single_dominant': True,
+                'num_candidates': 1,
+            }
+
+        anchor_smi = candidate_smiles[0]
+        rel_g = [0.0]
+        triage_list = [{'tier': 'Reference Anchor', 'status': 'COMFORT_ZONE'}]
+
+        for target_smi in candidate_smiles[1:]:
+            try:
+                res = self.predict(anchor_smi, target_smi, mode=mode, temperature=temperature, solvent=solvent)
+                dG = res['recommended_prediction']['delta_G_kcal_mol']
+                rel_g.append(float(dG))
+                triage_list.append({
+                    'tier': res['triage'].get('tier', 'Unknown'),
+                    'status': res['triage'].get('status', 'Unknown'),
+                })
+            except Exception as e:
+                rel_g.append(50.0)
+                triage_list.append({'tier': f'Error: {e}', 'status': 'ERROR'})
+
+        rel_arr = np.asarray(rel_g, dtype=float)
+        shifted_g = rel_arr - np.min(rel_arr)
+        rt = R_GAS_KCAL * float(temperature)
+        exp_terms = np.exp(np.clip(-shifted_g / rt, -100.0, 0.0))
+        weights = exp_terms / np.sum(exp_terms)
+
+        candidates = []
+        for idx, smi in enumerate(candidate_smiles):
+            candidates.append({
+                'smiles': smi,
+                'relative_G_kcal': float(shifted_g[idx]),
+                'boltzmann_weight': float(weights[idx]),
+                'population_pct': float(weights[idx] * 100.0),
+                'triage_tier': triage_list[idx]['tier'],
+                'triage_status': triage_list[idx]['status'],
+            })
+        candidates.sort(key=lambda x: x['relative_G_kcal'])
+        for rank_i, cand in enumerate(candidates, start=1):
+            cand['rank'] = rank_i
+
+        return {
+            'dominant_smiles': candidates[0]['smiles'],
+            'ranked_candidates': candidates,
+            'is_single_dominant': candidates[0]['population_pct'] >= 95.0,
+            'num_candidates': num_cands,
+        }
+
     @staticmethod
     def print_report(result):
         inputs = result['inputs']
@@ -773,7 +902,7 @@ class TautomerPredictor:
         rec_tower = result.get('recommended_tower', 'Recommended Prediction')
 
         print("\n" + "=" * 78)
-        print("  [Hydra-PaiNN] Tautomer Free Energy & Ratio Prediction Report")
+        print("  [TautLearn / HS²-Taut] Tautomer Free Energy & Ratio Prediction Report")
         print("=" * 78)
         print(f"  Tautomer A:   {inputs['SMILES_A']}")
         print(f"  Tautomer B:   {inputs['SMILES_B']}")
@@ -812,3 +941,6 @@ class TautomerPredictor:
         print("=" * 78)
         print(f"  FINAL PREDICTION ({rec_tower}): Predominant Tautomer is [{rec['major_tautomer']}], Equilibrium Ratio: {rec['ratio']}")
         print("=" * 78 + "\n")
+
+
+TautLearnPredictor = TautomerPredictor  # Option-A framework alias

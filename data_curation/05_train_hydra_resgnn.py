@@ -2,14 +2,14 @@
 """
 05_train_hydra_resgnn.py
 ========================
-Hydra-ResGNN (Hydra-PaiNN) Model Training Pipeline on Scaffold-Split PyG Datasets.
+TautLearn (HS²-Taut) Model Training Pipeline on Scaffold-Split PyG Datasets.
 
 Author: Cheng Chen
 Institution: McGill University / Moitessier Research Group
 Date: 2026-03
 License: MIT
 
-This script trains the Hydra-ResGNN equivariant message-passing potential:
+This script trains the HS²-Taut equivariant message-passing potential:
   - 3D Equivariant Backbone: PaiNN interaction blocks with directional vectors
   - Dual Auxiliary Towers: 12D xTB global quantum features + 12D g-xTB descriptors
   - Loss Function: Huber loss with AdamW optimizer and cosine/plateau scheduling
@@ -36,7 +36,7 @@ def seed_everything(seed: int = 42):
         torch.cuda.manual_seed_all(seed)
 
 class CompactHydraResGNN(nn.Module):
-    """Clean reference implementation of Hydra-ResGNN."""
+    """Clean reference implementation of HS²-Taut (Hydra-ResGNN)."""
     def __init__(self, hidden_dim=64, num_rbf=20, cutoff=5.0, num_aux=24):
         super().__init__()
         self.cutoff = cutoff
@@ -82,7 +82,7 @@ def main():
     default_data_dir = os.path.join(script_dir, "pt_datasets")
     default_ckpt_dir = os.path.join(script_dir, "checkpoints")
 
-    parser = argparse.ArgumentParser(description="Train Hydra-ResGNN")
+    parser = argparse.ArgumentParser(description="Train TautLearn (HS²-Taut)")
     parser.add_argument("--data_dir", type=str, default=default_data_dir, help="Directory containing .pt datasets")
     parser.add_argument("--ckpt_dir", type=str, default=default_ckpt_dir, help="Directory to save checkpoints")
     parser.add_argument("--epochs", type=int, default=3, help="Training epochs (demo default: 3)")
@@ -94,7 +94,7 @@ def main():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     print("=" * 80)
-    print("  [Stage 5/7] Hydra-ResGNN Architecture Training Pipeline")
+    print("  [Stage 5/7] TautLearn (HS²-Taut) Architecture Training Pipeline")
     print("=" * 80)
     print(f"  Device:     {device}")
     print(f"  Data Dir:   {args.data_dir}")

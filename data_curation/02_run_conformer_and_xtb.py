@@ -11,7 +11,7 @@ Date: 2026-03
 License: MIT
 
 This script converts 2D SMILES into 3D conformers and computes quantum-mechanical
-features required by the Hydra-ResGNN potential:
+features required by the TautLearn (HS²-Taut) potential:
   1. 3D Conformer generation via RDKit ETKDGv3 + MMFF94 force-field refinement
   2. xTB GFN2 calculation in gas phase and ALPB water implicit solvent
   3. Extraction of electronic energy (E_xtb), free energy correction (G_corr),

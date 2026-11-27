@@ -9,8 +9,8 @@
 
 ## Overview
 
-This directory provides the end-to-end data processing and benchmark curation code supporting the manuscript:
-**"Predicting Aqueous Tautomer Free Energies with Chemical Accuracy via Multi-Tower Equivariant Graph Neural Networks and Physics-Informed Domain Triage"**.
+This directory provides the end-to-end data processing and benchmark curation code for **TautLearn** (`HS²-Taut`) supporting the manuscript:
+**"TautLearn: A Physics-Informed Framework for Aqueous Tautomer Ratio Prediction via Hybrid Semi-Empirical Δ-Learning and Hierarchical Screening"**.
 
 It bridges raw chemical databases with model training and experimental validation:
 1. **Raw Database Ingestion**: Frag20-Taut (DFT reference calculations), TautoBase (Release 3a), and SAMPL2 tautomer blind challenge.
@@ -32,7 +32,7 @@ It bridges raw chemical databases with model training and experimental validatio
 | **03** | `03_build_scaffold_pt_dataset.py` | Bemis-Murcko scaffold split (88/10/2) & PyG tensor serialization | `pt_datasets/*.pt` |
 | **03b** | `03b_fit_scalers.py` | Computes z-score scalers on training split | `scalers/*.pt` |
 | **04** | `04_curate_benchmark_datasets.py` | Extracts TautoBase (539 aqueous pairs) & SAMPL2 | `benchmarks/*.csv` |
-| **05** | `05_train_hydra_resgnn.py` | Model training with AdamW, Huber loss, and GPU acceleration | `checkpoints/hydra_resgnn_best.pt` |
+| **05** | `05_train_hydra_resgnn.py` | TautLearn (`HS²-Taut`) training with AdamW, Huber loss, and GPU acceleration | `checkpoints/hydra_resgnn_best.pt` |
 | **06** | `06_calibrate_and_evaluate.py` | SAMPL2 calibration & TautoBase 3-tier triage evaluation | Table 2 & Table 3 metrics |
 | **07** | `07_master_reproduce.py` | Automated master runner executing all 9 stages | Verified in ~18 s |
 

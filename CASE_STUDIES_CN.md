@@ -1,5 +1,5 @@
-# 互变异构预测案例说明
-## 3-Tier 适用域分流与多塔预测
+# TautLearn (`HS²-Taut`) 互变异构预测与下游救援案例
+## 3-Tier 适用域分流、多塔预测与 `pKaLearn` 联合修正
 
 本文档展示三个适用域子集的典型预测案例：
 - **Comfort Zone ($|\Delta N_\text{aro}| = 0$)**：
@@ -62,3 +62,14 @@
 | **Tier 1** | **CBH-Taut Subset** | `CC(=O)C1=C(O)CCC1` $\to$ `C/C(O)=C1\CCCC1=O` | $-0.62\text{ kcal/mol}$ | $-0.82\text{ kcal/mol}$ | **1.29 kcal/mol** |
 | **Tier 2** | **Normal Subset** | `OC1=CC=CC=N1` $\to$ `O=C1NC=CC=C1` | $-2.45\text{ kcal/mol}$ | $-2.60\text{ kcal/mol}$ | **1.97 kcal/mol** |
 | **Tier 3** | **Risk Zone** | `Oc1ccccc1` $\to$ `O=C1C=CC=CC1` | $+7.71\text{ kcal/mol}$ | $+14.00\text{ kcal/mol}$ | **5.14 kcal/mol** *(Update is coming soon)* |
+
+---
+
+## 案例 4: 下游 `pKaLearn` 盲测（`pH = 7.4`）典型救援
+
+1. **环状 1,3-二酮烯醇恢复（`test_set_noC` ID 2348）**：
+   * `RDKit Canonical` 将烯醇强行规范为无 N/O/S 可电离质子的 C–H 二酮，导致 `pKaLearn` 发生特征识别崩溃。
+   * 使用 `E1 + TautLearn`（`python pkalearn_coupling/tautlearn_pkalearn.py --smiles "O=C1CCCC(=O)C1"`）准确恢复水相烯醇构型并彻底消除崩溃。
+2. **`+1` 带电阳离子酰胺（`Novartis` `pka_pot_024_2`，Exp $\text{p}K_a = 10.69$）**：
+   * 仅含中性规则的 SMIRKS（`E2`）会破坏质子化酰胺（盲测误差 `4.52`，`0_Raw = 7.80`）。
+   * 电荷安全的 `E1` + `--chrg +1` `TautLearn` 将盲测 $\text{p}K_a$ 误差从 `7.80` 降至 **`0.05`**。

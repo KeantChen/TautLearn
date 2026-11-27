@@ -11,7 +11,7 @@ License: MIT
 
 This script merges the 12 primary xTB quantum features with the 12 g-xTB
 extended electronic descriptors to assemble the full 24-dimensional global
-quantum representation vector for Hydra-ResGNN.
+quantum representation vector for TautLearn (HS²-Taut).
 """
 
 import os

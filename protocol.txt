@@ -1,16 +1,17 @@
 # ==============================================================================
-# PROTOCOL: Hydra-PaiNN Tautomer Ratio Predictor (Release Repo)
+# PROTOCOL: TautLearn (HS²-Taut) Tautomer Ratio Predictor (Release Repo)
 # Moitessier Research Group - McGill University
 # ==============================================================================
 # Author: Cheng Chen
-# Date: 2026-10-28
+# Date: 2026-11-30
 # ==============================================================================
 
 1. OVERVIEW
 --------------------------------------------------------------------------------
-This repository provides an automated, physics-informed Delta-learning engine
-for rapid aqueous tautomeric equilibrium free energy (Delta G_aq) and Boltzmann
-ratio predictions between tautomer pairs from 2D SMILES strings.
+This repository provides TautLearn (powered by the HS²-Taut neural engine),
+an automated physics-informed Delta-learning framework for aqueous tautomeric
+equilibrium free energy (Delta G_aq), Boltzmann ratio prediction, and upstream
+conditioning for pKaLearn (Genzling et al., Commun. Chem. 2026).
 
 2. ENVIRONMENT REPRODUCTION
 --------------------------------------------------------------------------------
@@ -35,10 +36,16 @@ A. System Self-Check:
 B. Single-Pair Prediction:
     python predict.py --smiles_A "Oc1ccccn1" --smiles_B "O=c1cccc[nH]1" --mode xtb_only
 
-C. Batch Prediction:
-    python predict.py --file examples/test_cases.csv --output results.csv
+C. Single-SMILES Tautomer Enumeration & Ranking:
+    python predict.py --rank "O=C1CCCC(=O)C1"
+
+D. Batch Prediction:
+    python predict.py --input examples/test_cases.csv --output results.csv
+
+E. Downstream pKaLearn Conditioning:
+    python pkalearn_coupling/tautlearn_pkalearn.py --smiles "O=C1CCCC(=O)C1" --precondition_only
 
 4. CITATION & CONTACT
 --------------------------------------------------------------------------------
-- Repository: https://github.com/KeantChen/TautomerRatio
+- Repository: https://github.com/MoitessierLab/TautLearn
 - Primary Contact: Cheng Chen (cheng.chen@mail.mcgill.ca)

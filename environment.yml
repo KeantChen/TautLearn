@@ -1,4 +1,4 @@
-name: hydra_painn
+name: tautlearn
 channels:
   - pytorch
   - conda-forge

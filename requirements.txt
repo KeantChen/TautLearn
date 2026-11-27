@@ -1,4 +1,4 @@
-# Core Python Dependencies for Hydra-PaiNN Tautomer Prediction
+# Core Python Dependencies for TautLearn (HS²-Taut) Tautomer Prediction
 torch>=2.0.0
 torch_geometric>=2.3.0
 rdkit>=2022.09.1

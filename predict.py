@@ -6,25 +6,30 @@ Author: Cheng Chen
 Date file created: 2026-03-01
 Most recent author to change the file: Cheng Chen
 Date last modified: 2026-10-28
-Description: Command-line interface (CLI) for running single-pair or batch
-             tautomeric free energy and ratio predictions with Hydra-PaiNN.
+Description: Command-line interface (CLI) for running single-pair, single-SMILES
+             enumeration+ranking, or batch tautomeric free energy and ratio
+             predictions with TautLearn (HS²-Taut neural engine).
 ================================================================================
-Hydra-PaiNN Prediction CLI
-==========================
+TautLearn Prediction CLI (HS²-Taut Engine)
+==========================================
 One-click CLI tool for tautomeric free energy difference (ΔG_aq),
-equilibrium ratio (K_eq), Boltzmann population, and 3-tier domain triage.
+equilibrium ratio (K_eq), Boltzmann population, single-SMILES enumeration &
+ranking, and 3-tier domain triage.
 
 Examples:
     # 1. Fast 2D Topological Triage Only (< 1 ms, zero quantum calculation):
     python predict.py --smi1 "OC1=CC=CC=N1" --smi2 "O=C1NC=CC=C1" --triage_only
 
-    # 2. Standard Prediction (Mode: xtb_only, standalone Tower A):
+    # 2. Standard Pair Prediction (Mode: xtb_only, standalone Tower A):
     python predict.py --smi1 "OC1=CC=CC=N1" --smi2 "O=C1NC=CC=C1"
 
-    # 3. Full Multi-Tower Prediction (Mode: three_towers, Tower A + B + C):
+    # 3. Enumerate & Rank Tautomers for a Single SMILES (charge-aware):
+    python predict.py --rank "O=C1CCCC(=O)C1"
+
+    # 4. Full Multi-Tower Prediction (Mode: three_towers, Tower A + B + C):
     python predict.py --smi1 "OC1=CC=CC=N1" --smi2 "O=C1NC=CC=C1" --mode three_towers
 
-    # 4. Batch Prediction from CSV:
+    # 5. Batch Prediction from CSV:
     python predict.py --input examples/test_cases.csv --output predictions.csv --mode xtb_only
 """
 
@@ -36,7 +41,7 @@ from tautomer_predictor import TautomerPredictor
 
 
 def run_batch(predictor, input_csv, output_csv, mode="xtb_only", temp=298.15, solvent="water"):
-    print(f"\n[Hydra-PaiNN] Starting Batch Prediction on {input_csv} (Mode: {mode}) ...")
+    print(f"\n[TautLearn] Starting Batch Prediction on {input_csv} (Mode: {mode}) ...")
     df = pd.read_csv(input_csv)
 
     # Identify SMILES columns
@@ -113,7 +118,7 @@ def run_batch(predictor, input_csv, output_csv, mode="xtb_only", temp=298.15, so
 
     out_df = pd.DataFrame(results)
     out_df.to_csv(output_csv, index=False)
-    print(f"\n[Hydra-PaiNN] Batch processing complete! Results saved to: {output_csv}\n")
+    print(f"\n[TautLearn] Batch processing complete! Results saved to: {output_csv}\n")
     if 'error_abs_kcal' in out_df.columns:
         valid = out_df.dropna(subset=['error_abs_kcal'])
         if len(valid) > 0:
@@ -125,9 +130,13 @@ def run_batch(predictor, input_csv, output_csv, mode="xtb_only", temp=298.15, so
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Hydra-PaiNN: Tautomer Free Energy, Ratio, and 3-Tier Domain Triage Predictor.")
+    parser = argparse.ArgumentParser(description="TautLearn (HS²-Taut): Tautomer Free Energy, Boltzmann Ranking, and 3-Tier Domain Triage Predictor.")
     parser.add_argument("--smi1", "--smiles_A", "-a", type=str, help="SMILES of Tautomer A")
     parser.add_argument("--smi2", "--smiles_B", "-b", type=str, help="SMILES of Tautomer B")
+    parser.add_argument("--rank", "--enumerate", dest="rank_smiles", type=str, default=None,
+                        help="Enumerate and rank aqueous tautomers for a single SMILES string")
+    parser.add_argument("--max_tautomers", type=int, default=50,
+                        help="Maximum tautomers to enumerate in --rank mode (default: 50)")
     parser.add_argument("--mode", type=str, default="xtb_only", choices=["xtb_only", "three_towers"],
                         help="Prediction mode: 'xtb_only' (standalone, fast) or 'three_towers' (xTB + g-xTB + Mixed fusion). Default: xtb_only")
     parser.add_argument("--temp", type=float, default=298.15, help="Temperature in Kelvin (default: 298.15)")
@@ -148,7 +157,7 @@ def main():
             col_a = next((c for c in ['smi1', 'smiles1', 'smiles_A', 'tautomer1', 'tautomer_A'] if c in df.columns), None)
             col_b = next((c for c in ['smi2', 'smiles2', 'smiles_B', 'tautomer2', 'tautomer_B'] if c in df.columns), None)
             print("\n" + "=" * 90)
-            print(f"  [Hydra-PaiNN] Batch 2D Topological Triage ({args.input})")
+            print(f"  [TautLearn] Batch 2D Topological Triage ({args.input})")
             print("=" * 90)
             print(f"  {'ID':<10} {'Tier':<8} {'Subset':<20} {'Domain':<16} {'Expected MAE':<15}")
             print("-" * 90)
@@ -163,7 +172,7 @@ def main():
             parser.error("--triage_only requires either --input CSV or both --smi1 and --smi2.")
         triage = TautomerPredictor.triage_check(args.smi1, args.smi2)
         print("\n" + "=" * 78)
-        print("  [Hydra-PaiNN] Quantum-Topological Domain & Triage Diagnostic (2D Fast)")
+        print("  [TautLearn] Quantum-Topological Domain & Triage Diagnostic (2D Fast)")
         print("=" * 78)
         print(f"  Tautomer A:    {args.smi1}")
         print(f"  Tautomer B:    {args.smi2}")
@@ -186,6 +195,28 @@ def main():
         device=args.device
     )
 
+    # Single-SMILES Enumerate & Rank Mode
+    if args.rank_smiles:
+        rank_res = predictor.rank_tautomers(
+            args.rank_smiles,
+            max_tautomers=args.max_tautomers,
+            mode=args.mode,
+            temperature=args.temp,
+            solvent=args.solvent,
+        )
+        print("\n" + "=" * 86)
+        print(f"  [TautLearn / HS²-Taut] Aqueous Tautomer Enumeration & Ranking ({rank_res['num_candidates']} candidates)")
+        print("=" * 86)
+        print(f"  Input SMILES:    {args.rank_smiles}")
+        print(f"  Dominant SMILES: {rank_res['dominant_smiles']}")
+        print("-" * 86)
+        print(f"  {'Rank':<6} {'Rel ΔG (kcal/mol)':<18} {'Pop (%)':<10} {'Tier':<18} {'SMILES'}")
+        print("-" * 86)
+        for c in rank_res['ranked_candidates']:
+            print(f"  {c['rank']:<6} {c['relative_G_kcal']:<18.3f} {c['population_pct']:<10.2f} {str(c['triage_tier']):<18} {c['smiles']}")
+        print("=" * 86 + "\n")
+        return
+
     # Batch Mode
     if args.input:
         run_batch(predictor, args.input, args.output, mode=args.mode, temp=args.temp, solvent=args.solvent)
@@ -193,7 +224,7 @@ def main():
 
     # Single Pair Mode
     if not args.smi1 or not args.smi2:
-        parser.error("Please provide either --input CSV or both --smi1 and --smi2.")
+        parser.error("Please provide --rank SMILES, --input CSV, or both --smi1 and --smi2.")
 
     result = predictor.predict(args.smi1, args.smi2, mode=args.mode, temperature=args.temp, solvent=args.solvent)
     predictor.print_report(result)

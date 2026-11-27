@@ -1,5 +1,5 @@
-# Tautomer Prediction Case Studies
-## 3-Tier Applicability Domain Triage & Multi-Tower Prediction
+# TautLearn (`HS²-Taut`) Prediction Case Studies
+## 3-Tier Applicability Domain Triage, Multi-Tower Prediction & `pKaLearn` Rescue
 
 This document provides examples across the three applicability domain subsets:
 - **Comfort Zone ($|\Delta N_\text{aro}| = 0$)**:
@@ -62,3 +62,14 @@ This document provides examples across the three applicability domain subsets:
 | **Tier 1** | **CBH-Taut Subset** | `CC(=O)C1=C(O)CCC1` $\to$ `C/C(O)=C1\CCCC1=O` | $-0.62\text{ kcal/mol}$ | $-0.82\text{ kcal/mol}$ | **1.29 kcal/mol** |
 | **Tier 2** | **Normal Subset** | `OC1=CC=CC=N1` $\to$ `O=C1NC=CC=C1` | $-2.45\text{ kcal/mol}$ | $-2.60\text{ kcal/mol}$ | **1.97 kcal/mol** |
 | **Tier 3** | **Risk Zone** | `Oc1ccccc1` $\to$ `O=C1C=CC=CC1` | $+7.71\text{ kcal/mol}$ | $+14.00\text{ kcal/mol}$ | **5.14 kcal/mol** *(Update is coming soon)* |
+
+---
+
+## Case 4: Downstream `pKaLearn` Blind (`pH = 7.4`) Rescues
+
+1. **Cyclic 1,3-diketone enol recovery (`test_set_noC` ID 2348)**:
+   * Standard 2D `RDKit Canonical` collapses the aqueous enol into a non-ionizable C–H diketone, causing a **feature crash** in `pKaLearn` (`noC` model).
+   * Running `python pkalearn_coupling/tautlearn_pkalearn.py --smiles "O=C1CCCC(=O)C1"` via `E1 + TautLearn` restores the aqueous enol tautomer with `0` crashes.
+2. **Charge-safe `+1` cationic amide (`Novartis` `pka_pot_024_2`, Exp $\text{p}K_a = 10.69$)**:
+   * Neutral-only reaction SMIRKS (`E2`) fail to correctly handle `+1` protonated amides (`Blind Err = 4.52` vs `0_Raw = 7.80`).
+   * Charge-preserving `E1` + `--chrg +1` `TautLearn` scoring drops the blind `pKaLearn` error from `7.80` down to **`0.05`**.

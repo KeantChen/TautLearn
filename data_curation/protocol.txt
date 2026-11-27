@@ -1,5 +1,5 @@
 ================================================================================
-DATA MANAGEMENT PLAN (DMP) EXECUTION PROTOCOL
+DATA MANAGEMENT PLAN (DMP) EXECUTION PROTOCOL — TautLearn (HS²-Taut)
 Dataset Curation, Quantum Featurization, Graph Construction, Training & Benchmarking
 ================================================================================
 Author: Cheng Chen
@@ -57,7 +57,7 @@ Stage 04: Independent Experimental Benchmark Curation & 3-Tier Triage
     Inputs:  ../raw_data/tautobase/tautobase_full_raw.csv, ../raw_data/sampl2/samplr2_final.csv
     Outputs: benchmarks/tautobase_curated_539.csv, benchmarks/sampl2_curated_28.csv
 
-Stage 05: Hydra-ResGNN Architecture Training
+Stage 05: HS²-Taut (Hydra-ResGNN) Architecture Training
     Command: python 05_train_hydra_resgnn.py [--epochs E] [--batch_size B]
     Inputs:  pt_datasets/*.pt, scalers/*.pt
     Outputs: checkpoints/hydra_resgnn_best.pt

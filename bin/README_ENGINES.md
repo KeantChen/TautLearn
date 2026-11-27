@@ -1,6 +1,6 @@
 # Quantum Chemistry Engines Setup Guide
 
-Hydra-PaiNN relies on semi-empirical quantum chemical calculations (GFN2-xTB) to compute physical electronic and implicit solvation descriptors.
+TautLearn (`HS²-Taut`) relies on semi-empirical quantum chemical calculations (GFN2-xTB with formal charge forwarding `--chrg q`) to compute physical electronic and implicit solvation descriptors.
 
 ---
 

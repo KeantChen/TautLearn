@@ -2,7 +2,7 @@
 
 **Author:** Cheng Chen  
 **Institution:** McGill University / Moitessier Research Group  
-**Project:** Tautomer Ratio and Aqueous Tautomerization Free Energy Prediction via Hydra-ResGNN  
+**Project:** TautLearn: Aqueous Tautomer Ratio Prediction via Hybrid Semi-Empirical Δ-Learning (`HS²-Taut`) and Hierarchical Screening  
 **Date:** March 2026  
 **License:** MIT  
 
