@@ -2,6 +2,7 @@
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/MoitessierLab/TautLearn/blob/main/notebooks/TautLearn_Quickstart.ipynb)
 [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue.svg?logo=github)](https://github.com/MoitessierLab/TautLearn)
+[![ChemRxiv](https://img.shields.io/badge/ChemRxiv-10.26434%2Fchemrxiv.15013430%2Fv1-B31B1B.svg)](https://chemrxiv.org/doi/full/10.26434/chemrxiv.15013430/v1)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 > **Languages / 语言版本 / Langues** : [English](README.md) | [中文 (Chinese)](README_CN.md) | [Français (French)](README_FR.md)
@@ -130,6 +131,25 @@ TautLearn/
 ├── predict.py                     # 命令行推理入口
 ├── verify_installation.py         # 6 步安装与电荷/耦合自检脚本
 └── CASE_STUDIES_CN.md             # 典型验证案例与下游救援解析
+```
+
+---
+
+## 📖 引用 (Citation)
+
+如果您在研究中使用了 **TautLearn**，请引用我们的 ChemRxiv 预印本：
+
+> Chen, C.; Liang, J.; Moitessier, N. *TautLearn: Fast Aqueous Tautomer Prediction Combining Semi-Empirical Quantum Chemistry and Machine Learning*. **ChemRxiv** **2026**, DOI: [10.26434/chemrxiv.15013430/v1](https://chemrxiv.org/doi/full/10.26434/chemrxiv.15013430/v1).
+
+```bibtex
+@article{chen2026tautlearn,
+  title     = {TautLearn: Fast Aqueous Tautomer Prediction Combining Semi-Empirical Quantum Chemistry and Machine Learning},
+  author    = {Chen, Cheng and Liang, James and Moitessier, Nicolas},
+  journal   = {ChemRxiv},
+  year      = {2026},
+  doi       = {10.26434/chemrxiv.15013430/v1},
+  url       = {https://chemrxiv.org/doi/full/10.26434/chemrxiv.15013430/v1}
+}
 ```
 
 ---

@@ -2,6 +2,7 @@
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/MoitessierLab/TautLearn/blob/main/notebooks/TautLearn_Quickstart.ipynb)
 [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue.svg?logo=github)](https://github.com/MoitessierLab/TautLearn)
+[![ChemRxiv](https://img.shields.io/badge/ChemRxiv-10.26434%2Fchemrxiv.15013430%2Fv1-B31B1B.svg)](https://chemrxiv.org/doi/full/10.26434/chemrxiv.15013430/v1)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 > **Languages / 语言版本 / Langues** : [English](README.md) | [中文 (Chinese)](README_CN.md) | [Français (French)](README_FR.md)
@@ -227,6 +228,25 @@ Key primary data & downstream software references:
 2. **TautoBase**: Wahl, J.; Sander, T. *J. Chem. Inf. Model.* **2020**, 60 (9), 4172–4189 ([DOI: 10.1021/acs.jcim.0c00713](https://doi.org/10.1021/acs.jcim.0c00713)).
 3. **SAMPL2**: Geballe, M. T.; Guthrie, J. P. *J. Comput. Aided Mol. Des.* **2010**, 24 (4), 259–279 ([DOI: 10.1007/s10822-010-9350-8](https://link.springer.com/article/10.1007/s10822-010-9350-8)).
 4. **pKaLearn**: Genzling, J.; Luo, Z.; Weiser, B.; Moitessier, N. *"Development of a pKa predictor (pKaLearn) by leveraging teaching experience to improve machine learning"*, *Communications Chemistry* **2026**, 9, 181 ([MoitessierLab/pKaLearn](https://github.com/MoitessierLab/pKaLearn)).
+
+---
+
+## 📖 Citation
+
+If you use **TautLearn** in your research, please cite our ChemRxiv preprint:
+
+> Chen, C.; Liang, J.; Moitessier, N. *TautLearn: Fast Aqueous Tautomer Prediction Combining Semi-Empirical Quantum Chemistry and Machine Learning*. **ChemRxiv** **2026**, DOI: [10.26434/chemrxiv.15013430/v1](https://chemrxiv.org/doi/full/10.26434/chemrxiv.15013430/v1).
+
+```bibtex
+@article{chen2026tautlearn,
+  title     = {TautLearn: Fast Aqueous Tautomer Prediction Combining Semi-Empirical Quantum Chemistry and Machine Learning},
+  author    = {Chen, Cheng and Liang, James and Moitessier, Nicolas},
+  journal   = {ChemRxiv},
+  year      = {2026},
+  doi       = {10.26434/chemrxiv.15013430/v1},
+  url       = {https://chemrxiv.org/doi/full/10.26434/chemrxiv.15013430/v1}
+}
+```
 
 ---
 
